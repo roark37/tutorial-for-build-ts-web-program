@@ -11,6 +11,8 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "serve": "^14.2.8",
     "typescript": "5.9"
   }
 }
