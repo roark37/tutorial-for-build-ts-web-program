@@ -1,0 +1,173 @@
+- 同样的前序步骤：
+	1. 完成代码编写，结构如下：
+		project-a/
+		├── src/
+		│   ├── main.ts
+		│   └── utils.ts      # optional
+		├── index.html
+		└── styles.css
+
+	2. 准备web开发环境，全局安装nvm, node, npm，不同项目共用该环境
+	   - 如果已有可用的 Node.js 和 npm，可直接检查版本。需要管理多个 Node.js 版本时，可按 nvm 官方说明为当前用户安装 nvm：
+
+		    https://github.com/nvm-sh/nvm#installing-and-updating
+
+	   - 安装后执行：
+		    command -v nvm # 确认系统已经装好了nvm
+		    nvm install 24 # 安装该版本的node
+		    nvm use 24     # 指定使用该版本的node
+		    node -v        # 确认当前node版本
+		    npm -v
+
+		 - 也可以用 nvm install --lts选择最新的长期支持版。
+		 - Node.js自带npm，多个项目可以共用同一套Node.js，构建工具则安装到各自的项目中。
+		 - 注意Node.js和npm两者的版本号各自独立。上面node -v和npm -v输出的版本不一定相同。
+	
+	3. 初始化项目并安装依赖
+	   - 执行`npm init -y`，得到'package.json'。内容如下：
+	     {
+		   "name": "project-a",
+		   "version": "1.0.0",
+		   "description": "",
+		   "main": "index.js",
+		   "scripts": {
+		     "test": "echo \"Error: no test specified\" && exit 1"
+		   },
+		   "keywords": [],
+		   "author": "",
+		   "license": "ISC",
+		   "type": "commonjs"
+		 }
+       - 再执行`npm pkg set type=module`，设置该配置文件中的type关键字
+       - 安装typescript为指定版本，执行`npm install -D typescript@5.9`
+
+       - 执行上述三个指令后得到的package.json文件内容大致为：
+	     ```
+	     {
+		   "name": "project-a",
+		   "version": "1.0.0",
+		   "description": "",
+		   "main": "index.js",
+		   "scripts": {
+		     "test": "echo \"Error: no test specified\" && exit 1"
+		   },
+		   "keywords": [],
+		   "author": "",
+		   "license": "ISC",
+		   "type": "module", # 注意这里变化
+		   "dependencies": { #没有的时候为空 },
+		   "devDependencies": {
+		     "typescript": "5.9"
+		   }
+		 }
+	     ```
+
+	   - 可以先在'package.json'中手动声明两类packages，然后执行`npm install`会安装上述包和工具。之后也会得到`package-lock.json`文档和`node_modules`文件夹。前者记录实际安装的包和工具的版本，后者存放安装的饱和工具packages的文件。
+	     - 声明项目代码引用的function package在'dependencies'中。
+	     - 声明dev, test, build要用的tools在'devDependencies'中，比如typescript, vite等
+	   - 也可以手动一个一个安装包和工具，npm会自动将装好的package记录在'package.json'中。
+	   - 如果要更改project使用的包和工具的版本，可以直接在'package.json'中修改，然后重新执行`npm install`
+	   - 执行该步之后的文件结构如下：
+	       ```
+			project-a/
+			├── src/
+			│   ├── main.ts
+			│   └── utils.ts
+			├── node_modules/
+			├── index.html
+			├── styles.css
+			├── package.json
+			└── package-lock.json
+	       ```
+	
+	4. 配置typescript compiler
+	   - 执行`npx tsc --init`，得到tsc模版格式的配置文件`tsconfig.json`。该文件的格式大致如下：
+	   ```
+		{
+		  "compilerOptions": {
+		    // File Layout
+		    "rootDir": "./src",
+		    "outDir": "./build",     # 执行 npx tsc 时，编译结果写入 build文件夹
+
+		    // Environment Settings
+		    "module": "ESNext",            # Which module format to generate
+		    "moduleResolution": "bundler", # How TypeScript finds imported modules
+		    "target": "es2022",            # Which JavaScript version to generate
+		    "types": [],
+
+		    // Other Outputs
+		    "sourceMap": true,             # 用于调试
+		    "declaration": false,          # 网页无需发布类型声明
+		    "declarationMap": false,       # 网页无需发布类型声明
+
+		    // Recommended Options
+		    "strict": true,
+		    "noEmitOnError": true,        # Prevents output if compilation err
+		    "skipLibCheck": true,
+		  },
+		  "include": ["src/**/*.ts"]      # Which source files should be included
+			   }
+		}
+	   ```
+       - 执行`npx tsc --noEmit`，做类型检查，如果没有报错就可以进入下一步。
+
+- 不用vite做js文件的build，bundle和serve
+    - 直接用tsc来build js
+    - 按需要执行bundling和serving，可以用esbuild和serve：  
+
+    5. build js文件
+	   - 执行`npx tsc`，编译ts code。tsc会读取配置文件'tsconfig.json'中的内容。然后根据ts code的内容来生成js code。
+	     - 此时文件结构如下：
+	       ```
+			project-a/
+			├── src/
+			│   ├── main.ts
+			│   └── utils.ts
+			├── build/ (Generated)
+			│   ├── main.js 
+			│   ├── main.js.map
+			│   ├── utils.js
+			│   └── utils.js.map 
+			├── node_modules/
+			├── index.html
+			├── styles.css
+			├── package.json
+			├── package-lock.json
+			└── tsconfig.json
+	       ```
+
+	6. [Optional]用esbuild实现bundling
+	   - 先安装工具：执行`npm install -D esbuild serve`
+	   - 执行`npx esbuild build/main.js --bundle --platform=browser --format=esm --outfile=dist/bundle.js`.
+	     - 该指令的作用是：从build/main.js开始，沿着import查找依赖，把本例用到的代码合并到 dist/bundle.js。
+	     - 该指令会得到一个浏览器可以直接运行的bundle.js文件。
+	     - 手动修改index.html中script使用的目标文件：`<script type="module" src="./bundle.js"></script>`。然后需要手动将html和css文件也移到dist中。也可以执行：
+	       - `cp styles.css dist/styles.css`
+	       - `sed 's|[.]/src/main[.]ts|./bundle.js|g' index.html > dist/index.html`。这句的作用是：把 index.html 中对 ./src/main.ts 的引用替换成 ./bundle.js，并将结果输出到 dist/index.html。
+	     - 此时的dist文件夹结构为：
+	       ```
+		    ├── dist/
+		  　    ├── bundle.js
+		  　    ├── index.html
+		  　    └── styles.css       
+	       ```
+	   - 如果得到的结果不需要serving，可以直接在浏览器打开index.html
+
+	7. [Optional]用serve来做severing
+	   - 执行run `npx serve dist`，然后在浏览器上打开上一步输出的url
+
+- 如果使用了vite，那么上面第5-7步替换为：
+  - 安装 Vite，执行`npm install -D vite`
+  - 把开发、检查、构建和预览命令写入 package.json。
+    - 执行`npm pkg set 'scripts.dev=vite' 'scripts.check=tsc --noEmit' 'scripts.build=tsc --noEmit && vite build' 'scripts.preview=vite preview'`。该指令的含义是：向 package.json 的 scripts 字段中写入或覆盖四个 Vite 相关的 npm 脚本，避免手动编辑 JSON 文件。执行完上述命令后，package.json 的 scripts 部分会变成类似：
+	  ```
+		{
+		  "scripts": {
+		    "dev": "vite",
+		    "check": "tsc --noEmit",
+		    "build": "tsc --noEmit && vite build",
+		    "preview": "vite preview"
+		  }
+		}
+	  ```
+  - 启动开发服务器，保持终端窗口开启。执行`npm run dev`
